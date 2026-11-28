@@ -26,21 +26,28 @@ Square root key	touche racine carrée
 Menu: Examples	Menu : Exemples
 Konami code	Code Konami
 INSTALLED GAMES	JEUX INSTALLÉS
-Made with 	Fait avec 
- by Mason Chen	 par Mason Chen
+Created by Piugo	Créé par Piugo
+Finish NumDash	Terminer NumDash
+Finish NumDash?	Terminer NumDash ?
+Finish	Terminer
+Every level will be marked complete at 100%, with all its coins. Your progress on these levels is replaced.	Tous les niveaux seront marqués terminés à 100 %, avec toutes leurs pièces. Ta progression sur ces niveaux est remplacée.
+Completes every level at 100%	Termine tous les niveaux à 100 %
+NumDash is at 100%	NumDash est à 100 %
+Every level is complete.	Tous les niveaux sont terminés.
+The save could not be written.	La sauvegarde n'a pas pu être écrite.
 Reset	Effacer
 Uninstall	Supprimer
 Reset all games	Tout effacer
 Deletes the progress of every game	Efface la progression de tous les jeux
 Start as Matrices	Démarrer en Matrices
-A math app first; NumPlay opens in secret	D'abord une app de maths, NumPlay en secret
+A math app first; JEUX opens in secret	D'abord une app de maths, JEUX en secret
 Show a hint	Afficher un indice
 Matrices names the secret, small and gray	Matrices indique le secret, en petit et gris
 Secret way in	Accès secret
-Opens NumPlay from Matrices	Ouvre NumPlay depuis Matrices
+Opens JEUX from Matrices	Ouvre JEUX depuis Matrices
 Your calculator's software doesn't allow apps to uninstall parts of themselves. Update it to Epsilon 21 or newer at my.numworks.com, then try again.	Le logiciel de ta calculatrice ne permet pas aux apps de supprimer une partie d'elles-mêmes. Mets-le à jour vers Epsilon 21 ou plus récent sur my.numworks.com, puis réessaie.
 The battery is too low to safely erase flash memory. Plug in your calculator, then try again.	La batterie est trop faible pour effacer la mémoire flash sans risque. Branche ta calculatrice, puis réessaie.
-Something went wrong while erasing. To be safe, reinstall NumPlay from my.numworks.com/apps.	Un problème est survenu pendant l'effacement. Par sécurité, réinstalle NumPlay depuis my.numworks.com/apps.
+Something went wrong while erasing. To be safe, reinstall JEUX from my.numworks.com/apps.	Un problème est survenu pendant l'effacement. Par sécurité, réinstalle JEUX depuis my.numworks.com/apps.
 Hold OK	Maintiens OK
 every game	tous les jeux
 Every game	Tous les jeux
@@ -62,7 +69,7 @@ Don't turn off your calculator.	N'éteins pas ta calculatrice.
 Uninstall 	Supprimer 
 This deletes 	Cela supprime 
  and all of its saved progress. You can't undo this.	 et toute sa progression. C'est définitif.
-To play it again, reinstall NumPlay from my.numworks.com/apps. Your other games keep their progress.	Pour y rejouer, réinstalle NumPlay depuis my.numworks.com/apps. Tes autres jeux gardent leur progression.
+To play it again, reinstall JEUX from my.numworks.com/apps. Your other games keep their progress.	Pour y rejouer, réinstalle JEUX depuis my.numworks.com/apps. Tes autres jeux gardent leur progression.
 Crossy Road	Crossy Road
 Jump to the beat	Saute en rythme
 Hop, dodge, survive	Saute, esquive, survis
