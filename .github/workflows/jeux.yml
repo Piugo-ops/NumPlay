@@ -1,0 +1,48 @@
+name: JEUX
+
+# Construit JEUX-Matrices-FR.nwa : NumPlay en français, déguisé en Matrices, avec les modifs JEUX.
+# Se lance tout seul quand tu pousses sur la branche "jeux".
+# Le fichier se télécharge en bas de la page de l'exécution, dans "Artifacts".
+
+on:
+  push:
+    branches: [jeux]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jeux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Arbre francais (traduction + polices avec accents)
+        run: python3 tools/lang.py tree fr build/lang/fr
+
+      - name: Compilation, variante Matrices
+        run: make -C build/lang/fr build/data/NumPlay-Matrices.nwa NWLINK=nwlink -j4
+
+      - name: Taille installee sur la calculatrice
+        continue-on-error: true
+        run: |
+          d=build/lang/fr/build/data
+          nwlink nwa-bin --ram-length $(( 133652 - $(cat $d/gen/arena_extra) )) $d/NumPlay-Matrices.nwa $d/NumPlay-Matrices.bin
+          n=$(wc -c < $d/NumPlay-Matrices.bin)
+          echo "JEUX-Matrices-FR.nwa s'installe en $n octets (limite 2031616)"
+          [ $n -le 2031616 ]
+
+      - name: Fichier final
+        run: cp build/lang/fr/build/data/NumPlay-Matrices.nwa JEUX-Matrices-FR.nwa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JEUX-Matrices-FR
+          path: JEUX-Matrices-FR.nwa
+          if-no-files-found: error
