@@ -23,7 +23,6 @@ void gfx_list_always(void);
 void gfx_list_rows(int top, int bottom); /* the strips over these rows: drawn every time */
 /* fn(a) draws (with gfx_*) in the box x, y, w, h what a[0..n) say (8 at most): one call in the strips' lists */
 void gfx_call(void (*fn)(const int *a), const int *a, int n, int x, int y, int w, int h);
-extern int gfx_x0, gfx_x1; /* the columns drawn: a call may leave the others as they are */
 #endif
 
 color_t gfx_mix(color_t a, color_t b, int t32);   /* t32 = 0..32 */
@@ -60,6 +59,6 @@ typedef struct {
   const uint8_t *data;
 } np_icon_t;
 extern const np_icon_t np_icon_gear, np_icon_warning, np_icon_trash, np_icon_play, np_icon_check, np_icon_back,
-    np_icon_left, np_icon_right, np_icon_logo, np_icon_heart;
+    np_icon_left, np_icon_right, np_icon_logo, np_icon_logo_ring, np_icon_splash_p, np_icon_splash_ring, np_icon_heart;
 void gfx_icon(const np_icon_t *icon, int x, int y, color_t c, int a256);
 #endif

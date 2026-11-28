@@ -94,6 +94,10 @@ const uint8_t *np_file_read(const char *name, uint32_t *len);
 bool np_file_write(const char *name, const void *data, uint32_t len);
 /* deletes a game's progress (np_game_t.progress); true if all of it is gone */
 bool np_reset_game(int game);
+/* Settings > Finish NumDash: every level of NumPlay's NumDash at 100% (both modes) with all its coins */
+bool np_numdash_complete(void);
+bool np_numdash_done(void);   /* every NumDash level at 100%: the badge on its card */
+void np_splash(void);         /* the Piugo start screen (any key skips it) */
 
 /* NumPlay's own settings, in the file numplay.set */
 enum { NP_SECRET_XNT, NP_SECRET_VAR, NP_SECRET_TOOLBOX, NP_SECRET_PI, NP_SECRET_SQRT, NP_SECRET_MENU, NP_SECRET_KONAMI, NP_SECRET_COUNT };

@@ -37,6 +37,7 @@ int main(void) {
   np_config_load(&cfg);
   if (cfg.disguise && !np_matrices(&cfg)) return np_session_end();
   np_wait_release();
+  np_splash();
   int selected = np_game_count ? 0 : -1;
   bool returning = false;
   for (;;) {

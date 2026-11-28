@@ -57,6 +57,75 @@ bool np_reset_game(int game) {
   return ok;
 }
 
+/* ---------------------------------------------------------------- Finish NumDash
+ * numdash.nds is a 192-byte record (games/numdash/src/save.c, progress_encode): "NDS1", the CRC-32 of the
+ * rest, version 2, the number of levels (12) and of custom slots (3), then 11 bytes a level (best %,
+ * practice %, coin bits, attempts, jumps), the totals, the colours, the options and the last level.
+ * Finishing sets every level to 100% in both modes with its three coins; the rest is kept. */
+#define ND_NAME "numdash.nds"
+#define ND_BYTES 192
+#define ND_LEVELS 12
+#define ND_SLOTS 3
+#define ND_STRIDE 11
+
+static uint32_t np_nd_crc32(const uint8_t *p, uint32_t n) {
+  uint32_t c = ~0u;
+  while (n--) {
+    c ^= *p++;
+    for (int j = 0; j < 8; j++) c = (c >> 1) ^ (0xedb88320u & (0u - (c & 1)));
+  }
+  return ~c;
+}
+
+static bool np_nd_valid(const uint8_t *r, uint32_t len) {
+  if (len < ND_BYTES || memcmp(r, "NDS1", 4) || r[8] != 2 || r[9] != ND_LEVELS || r[10] != ND_SLOTS) return false;
+  uint32_t crc = (uint32_t)r[4] | (uint32_t)r[5] << 8 | (uint32_t)r[6] << 16 | (uint32_t)r[7] << 24;
+  return crc == np_nd_crc32(r + 8, ND_BYTES - 8);
+}
+
+bool np_numdash_complete(void) {
+  uint32_t len = 0;
+  const uint8_t *old = ef_read(ND_NAME, &len);
+  uint8_t rec[ND_BYTES + 64];
+  memset(rec, 0, sizeof rec);
+  uint32_t out = ND_BYTES;
+  if (old && np_nd_valid(old, len)) {
+    /* keep the attempts, colours and options; a record padded to a bigger size keeps its size */
+    out = len <= sizeof rec ? len : ND_BYTES;
+    memcpy(rec, old, out);
+  } else {
+    memcpy(rec, "NDS1", 4);
+    rec[8] = 2;
+    rec[9] = ND_LEVELS;
+    rec[10] = ND_SLOTS;
+    uint8_t *tail = rec + 12 + (ND_LEVELS + ND_SLOTS) * ND_STRIDE;
+    tail[9] = 3;      /* second colour */
+    tail[10] = 1 | 2; /* options: percent, bar */
+  }
+  for (int i = 0; i < ND_LEVELS; i++) {
+    uint8_t *q = rec + 12 + i * ND_STRIDE;
+    q[0] = 100;
+    q[1] = 100;
+    q[2] = 7;
+  }
+  uint32_t crc = np_nd_crc32(rec + 8, ND_BYTES - 8);
+  rec[4] = (uint8_t)crc;
+  rec[5] = (uint8_t)(crc >> 8);
+  rec[6] = (uint8_t)(crc >> 16);
+  rec[7] = (uint8_t)(crc >> 24);
+  return ef_write(ND_NAME, rec, out);
+}
+
+/* true when every level of NumDash is finished (best 100%): the badge on its card */
+bool np_numdash_done(void) {
+  uint32_t len = 0;
+  const uint8_t *r = ef_read(ND_NAME, &len);
+  if (!r || !np_nd_valid(r, len)) return false;
+  for (int i = 0; i < ND_LEVELS; i++)
+    if (r[12 + i * ND_STRIDE] != 100) return false;
+  return true;
+}
+
 #define CONFIG_NAME "numplay.set"
 #define CONFIG_MAGIC 0x4E /* 'N' */
 

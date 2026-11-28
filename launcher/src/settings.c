@@ -30,7 +30,7 @@ static char *fmt_kb(char *out, uint32_t bytes) {
 }
 
 /* ---------------------------------------------------------------- list */
-enum { ROW_GAME, ROW_RESET_ALL, ROW_DISGUISE, ROW_SECRET, ROW_HINT };
+enum { ROW_GAME, ROW_NUMDASH, ROW_RESET_ALL, ROW_DISGUISE, ROW_SECRET, ROW_HINT };
 typedef struct {
   int n, sel, top, action; /* action: on a game, 0 Reset, 1 Uninstall */
   int8_t kind[NP_MAX_GAMES + 4], game[NP_MAX_GAMES + 4];
@@ -43,10 +43,18 @@ static const char *const secret_names[NP_SECRET_COUNT] = {T("x,n,t key"), T("var
                                                           T("Square root key"), T("Menu: Examples"),
                                                           T("Konami code")};
 
+/* the NumDash card of this NumPlay, if it is installed (else -1) */
+static int numdash_index(void) {
+  for (int i = 0; i < np_game_count; i++)
+    if (!strcmp(np_games[i].id, "numdash") && np_game_installed(i)) return i;
+  return -1;
+}
+
 static void build_rows(list_t *l) {
   l->n = l->ngames = 0;
   for (int i = 0; i < np_game_count; i++)
     if (np_game_installed(i)) l->kind[l->n] = ROW_GAME, l->game[l->n++] = (int8_t)i, l->ngames++;
+  if (numdash_index() >= 0) l->kind[l->n++] = ROW_NUMDASH;
   l->kind[l->n++] = ROW_RESET_ALL;
   l->kind[l->n++] = ROW_DISGUISE;
   l->kind[l->n++] = ROW_SECRET;
@@ -108,13 +116,8 @@ static void list_scene(void *ctx) {
     if (i >= l->n) {
       /* credits, under the last row */
       if (i != l->n) continue;
-      int w = gfx_text_width(&np_font_body, T("Made with ")) + 12 + gfx_text_width(&np_font_body, T(" by Mason Chen"));
-      int x = 160 - w / 2;
-      x = gfx_text(&np_font_body, x, y + 20, T("Made with "), 0xFFFF, 230);
-      gfx_icon(&np_icon_heart, x + 1, y + 12, gfx_rgb(DANGER), 256);
-      gfx_text(&np_font_body, x + 12, y + 20, T(" by Mason Chen"), 0xFFFF, 230);
-      gfx_text_center(&np_font_small, 160, y + 36, "github.com/Mason363/NumPlay", 0xFFFF, 170);
-      gfx_text_center(&np_font_small, 160, y + 50, "NumPlay " NP_VERSION, 0xFFFF, 120);
+      gfx_text_center(&np_font_body, 160, y + 26, T("Created by Piugo"), 0xA45F, 240); /* Piugo violet */
+      gfx_text_center(&np_font_small, 160, y + 42, "JEUX " NP_VERSION, 0xFFFF, 120);
       continue;
     }
     bool on = i == l->sel;
@@ -133,12 +136,16 @@ static void list_scene(void *ctx) {
         }
         break;
       }
+      case ROW_NUMDASH:
+        row_text(y, T("Finish NumDash"), T("Completes every level at 100%"), 256);
+        if (on) pill(SCREEN_W - 76, y + 7, 58, "100%", true, OK_GREEN);
+        break;
       case ROW_RESET_ALL:
         row_text(y, T("Reset all games"), T("Deletes the progress of every game"), 256);
         if (on) pill(SCREEN_W - 76, y + 7, 58, T("Reset"), true, ACCENT);
         break;
       case ROW_DISGUISE:
-        row_text(y, T("Start as Matrices"), T("A math app first; NumPlay opens in secret"), 256);
+        row_text(y, T("Start as Matrices"), T("A math app first; JEUX opens in secret"), 256);
         toggle(y, l->cfg.disguise, 256);
         break;
       case ROW_HINT: {
@@ -149,7 +156,7 @@ static void list_scene(void *ctx) {
       }
       case ROW_SECRET: {
         int a = l->cfg.disguise ? 256 : 130;
-        row_text(y, T("Secret way in"), T("Opens NumPlay from Matrices"), a);
+        row_text(y, T("Secret way in"), T("Opens JEUX from Matrices"), a);
         const char *v = secret_names[l->cfg.secret];
         int w = gfx_text_width(&np_font_small, v);
         gfx_text_right(&np_font_small, SCREEN_W - 32, y + 21, v, 0xFFFF, a);
@@ -164,7 +171,7 @@ static void list_scene(void *ctx) {
 }
 
 /* ---------------------------------------------------------------- dialogs */
-enum { ACT_UNINSTALL, ACT_RESET, ACT_RESET_ALL };
+enum { ACT_UNINSTALL, ACT_RESET, ACT_RESET_ALL, ACT_NUMDASH };
 typedef struct {
   int game;
   int choice;         /* 0 cancel, 1 uninstall or reset */
@@ -184,7 +191,7 @@ static const char *error_text(int e) {
     case NP_UNINSTALL_BATTERY:
       return T("The battery is too low to safely erase flash memory. Plug in your calculator, then try again.");
     default:
-      return T("Something went wrong while erasing. To be safe, reinstall NumPlay from my.numworks.com/apps.");
+      return T("Something went wrong while erasing. To be safe, reinstall JEUX from my.numworks.com/apps.");
   }
 }
 
@@ -206,6 +213,26 @@ static void hold_button(const dialog_t *d, const char *label) {
 
 /* Reset and Reset all: a question (Cancel first, hold OK to reset), then done */
 static void reset_scene(dialog_t *d) {
+  if (d->action == ACT_NUMDASH && d->stage == 0) { /* Finish NumDash: Cancel first, hold OK to confirm */
+    gfx_vgrad(0, 0, SCREEN_W, SCREEN_H, DANGER_TOP, DANGER_BOTTOM);
+    gfx_icon(&np_icon_warning, 137, 14, 0xFFFF, 256);
+    gfx_text_center(&np_font_title, 160, 80, T("Finish NumDash?"), 0xFFFF, 256);
+    gfx_paragraph(&np_font_body, 160, 102, 280, 16,
+                  T("Every level will be marked complete at 100%, with all its coins. Your progress on these levels is replaced."),
+                  0xFFFF, 240);
+    ui_button(38, 198, 110, 28, T("Cancel"), d->choice == 0, 0x555D70, 256);
+    hold_button(d, T("Finish"));
+    return;
+  }
+  if (d->action == ACT_NUMDASH) { /* NumDash finished: the "done" screen */
+    gfx_vgrad(0, 0, SCREEN_W, SCREEN_H, 0x1F5A3C, 0x0B1A12);
+    gfx_circle(160, 74, 34, gfx_rgb(OK_GREEN), 256);
+    gfx_icon(&np_icon_check, 145, 59, 0xFFFF, 256);
+    gfx_text_center(&np_font_title, 160, 142, T("NumDash is at 100%"), 0xFFFF, 256);
+    gfx_text_center(&np_font_body, 160, 166, d->error ? T("The save could not be written.") : T("Every level is complete."), 0xFFFF, 200);
+    ui_button(110, 192, 100, 28, T("OK"), true, OK_GREEN, 256);
+    return;
+  }
   const char *title = d->action == ACT_RESET_ALL ? T("every game") : np_games[d->game].title;
   char line[128], body[384];
   if (d->stage == 2) {
@@ -286,7 +313,7 @@ static void dialog_scene(void *ctx) {
   strcat(body, T(" and all of its saved progress. You can't undo this."));
   int y = gfx_paragraph(&np_font_body, 160, 102, 280, 16, body, 0xFFFF, 240);
   gfx_paragraph(&np_font_small, 160, y + 4, 290, 13,
-                T("To play it again, reinstall NumPlay from my.numworks.com/apps. Your other games keep their progress."),
+                T("To play it again, reinstall JEUX from my.numworks.com/apps. Your other games keep their progress."),
                 0xFFFF, 170);
   ui_button(38, 198, 110, 28, T("Cancel"), d->choice == 0, 0x555D70, 256);
   hold_button(d, T("Uninstall"));
@@ -354,6 +381,16 @@ static void reset_flow(int game) {
   wait_ok(&d);
 }
 
+/* Finish NumDash: every level complete, with its coins (after asking: hold OK) */
+static void numdash_flow(void) {
+  dialog_t d = {0, 0, 0, false, 0, 0, 0, 0, ACT_NUMDASH};
+  if (!hold_to_confirm(&d)) return;
+  d.error = !np_numdash_complete();
+  d.stage = 2;
+  np_wait_release();
+  wait_ok(&d);
+}
+
 /* Returns true if the game was uninstalled. */
 static bool uninstall_flow(int game) {
   dialog_t d = {game, 0, 0, false, 0, 0, 0, 0, ACT_UNINSTALL};
@@ -406,6 +443,12 @@ void np_settings(void) {
       if (kind == ROW_DISGUISE) l.cfg.disguise = !l.cfg.disguise;
       else l.cfg.hint = !l.cfg.hint;
       np_config_save(&l.cfg);
+    }
+    if (kind == ROW_NUMDASH && (p & K_OK)) {
+      numdash_flow();
+      k.held = np_keys();
+      last = np_millis();
+      p &= ~(uint32_t)K_OK;
     }
     bool go = (p & K_OK) || (kind == ROW_GAME && (p & K_BACKSPACE));
     if (go && (kind == ROW_GAME || kind == ROW_RESET_ALL)) {

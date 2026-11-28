@@ -1,6 +1,7 @@
 /* The home screen: a carousel of game cards. The selected card is large,
  * its neighbours peek in from the sides, and the card cycles through the
  * game's screenshots. The last card opens the settings. */
+#include <string.h>
 #include "ui.h"
 #include "live.h"
 #include "../../games/common/np_text.h"
@@ -29,6 +30,7 @@ typedef struct {
   float badge;          /* play badge, 0..1 */
   float zoom;           /* launch animation, 0..1 */
   float intro;
+  bool nd_done;         /* NumDash at 100%: green badge on its card */
 } home_t;
 
 static bool first_open = true;
@@ -114,6 +116,14 @@ static void draw_card(home_t *h, int k, float d) {
     gfx_clip_x1 = SCREEN_W;
   }
   gfx_corners(ix, iy, iiw, iih, ir, frame_color);
+  /* NumDash finished at 100%: a green badge, top left of its card */
+  if (h->nd_done && game >= 0 && ad < 0.6f && z == 0 && !strcmp(np_games[game].id, "numdash")) {
+    int bw = 46, bx = ix + 8, by = iy + 8;
+    gfx_rrect(bx, by + 2, bw, 18, 9, 0, 70);
+    gfx_rrect(bx - 1, by - 1, bw + 2, 20, 10, 0xFFFF, 256);
+    gfx_rrect(bx, by, bw, 18, 9, gfx_rgb(0x2FB36B), 256);
+    gfx_text_center(&np_font_small, bx + bw / 2, by + 13, "100%", 0xFFFF, 256);
+  }
   /* play badge on the selected game (not on one there isn't the RAM for) */
   if (k == h->sel && game >= 0 && h->badge > 0 && z == 0 && !np_game_ram_missing(game)) {
     float b = ui_ease_out(h->badge);
@@ -152,8 +162,9 @@ static void scene(void *ctx) {
   int ui_alpha = (int)(256 * (1 - z));
   /* header */
   if (gfx_y0 < 26 && ui_alpha > 0) {
-    gfx_icon(&np_icon_logo, 12, 6, 0xFFFF, ui_alpha);
-    gfx_text(&np_font_body, 40, 18, "NumPlay", 0xFFFF, ui_alpha);
+    gfx_icon(&np_icon_logo_ring, 8, 4, 0xA45F, ui_alpha); /* Piugo: violet ring, white P */
+    gfx_icon(&np_icon_logo, 8, 4, 0xFFFF, ui_alpha);
+    gfx_text(&np_font_body, 48, 18, "JEUX", 0xFFFF, ui_alpha);
     /* where we are in the carousel; with many cards the dots get closer */
     int pitch = NP_MIN(10, 190 / (h->n + 1));
     int dx = SCREEN_W - 10 - (h->n + 1) * pitch;
@@ -219,6 +230,7 @@ int np_home(int *selected, bool returning) {
   ui_init();
   home_t h = {0};
   build_items(&h);
+  h.nd_done = np_numdash_done();
   /* the game played last, or else the first game there is: never Settings,
    * unless it was just open or no game is left */
   h.sel = 0;
@@ -324,4 +336,45 @@ int np_home(int *selected, bool returning) {
       np_sleep(16);
     }
   }
+}
+
+/* ---- the start screen: the Piugo logo fades in, holds, fades out. Any key skips it. */
+typedef struct {
+  float t;  /* seconds */
+} splash_t;
+
+#define SPLASH_IN 0.55f
+#define SPLASH_HOLD 0.95f
+#define SPLASH_OUT 0.35f
+
+static void splash_scene(void *ctx) {
+  splash_t *s = ctx;
+  float in = NP_CLAMP(s->t / SPLASH_IN, 0.f, 1.f);
+  float out = NP_CLAMP((s->t - SPLASH_IN - SPLASH_HOLD) / SPLASH_OUT, 0.f, 1.f);
+  int a = (int)(256 * ui_ease_out(in) * (1 - out));
+  gfx_vgrad(0, 0, SCREEN_W, SCREEN_H, 0x1A0C4A, 0x04030C);
+  if (a <= 0) return;
+  /* a soft violet glow behind the mark: many faint discs stacked */
+  for (int r = 100; r >= 28; r -= 8) gfx_circle(160, 76, r, gfx_rgb(0x6A3DF0), a * 7 / 256);
+  int rise = (int)((1 - ui_ease_out(in)) * 10); /* it floats up as it appears */
+  gfx_icon(&np_icon_splash_ring, 110, 48 + rise, 0xA45F, a);
+  gfx_icon(&np_icon_splash_p, 110, 48 + rise, 0xFFFF, a);
+  gfx_text_center(&np_font_title, 160, 136 + rise, "P  I  U  G  O", 0xFFFF, a);
+  gfx_fill_alpha(10, 151, 42, 1, 0x7A7F, a * 200 / 256);
+  gfx_fill_alpha(268, 151, 42, 1, 0x7A7F, a * 200 / 256);
+  gfx_text_center(&np_font_small, 160, 156 + rise, "DEVELOP  -  INNOVATE  -  AUTOMATE", 0xDEFF, a * 190 / 256);
+  gfx_text_center(&np_font_body, 160, 184 + rise, "</>", 0x7A7F, a * 220 / 256);
+}
+
+void np_splash(void) {
+  splash_t s = {0};
+  uint32_t last = np_millis();
+  for (;;) {
+    uint32_t now = np_millis();
+    s.t += NP_MIN((now - last) / 1000.f, 0.1f);
+    last = now;
+    if (np_keys() || s.t >= SPLASH_IN + SPLASH_HOLD + SPLASH_OUT) break;
+    ui_frame(splash_scene, &s);
+  }
+  np_wait_release();
 }
